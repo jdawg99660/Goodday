@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>High-Tech Weight Tracker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500&family=Roboto:wght@400&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Roboto', sans-serif;
+      background: #0d1117;
+      color: #c9d1d9;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+    }
+
+    /* Banner */
+    .banner {
+      background: linear-gradient(90deg, #00ffe0, #00bfff);
+      color: #0d1117;
+      padding: 20px 30px;
+      font-size: 2rem;
+      font-family: 'Orbitron', sans-serif;
+      font-weight: bold;
+      border-radius: 16px;
+      margin-bottom: 25px;
+      box-shadow: 0 0 20px #00bfff, 0 0 40px #00ffe0;
+      text-align: center;
+      width: 100%;
+      max-width: 500px;
+    }
+
+    h1 {
+      margin-bottom: 15px;
+      font-family: 'Orbitron', sans-serif;
+      color: #00bfff;
+    }
+
+    input, textarea, button {
+      margin: 8px 0;
+      padding: 10px;
+      font-size: 1rem;
+      border-radius: 8px;
+      outline: none;
+      box-sizing: border-box;
+      border: 1px solid #30363d;
+      background-color: #161b22;
+      color: #c9d1d9;
+      transition: 0.3s;
+    }
+
+    input:focus, textarea:focus {
+      border: 1px solid #00bfff;
+      box-shadow: 0 0 8px #00bfff;
+    }
+
+    button {
+      background: linear-gradient(90deg, #00bfff, #00ffe0);
+      color: #0d1117;
+      font-weight: bold;
+      cursor: pointer;
+      border: none;
+      transition: 0.3s;
+      box-shadow: 0 0 8px #00bfff;
+    }
+
+    button:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 20px #00ffe0, 0 0 40px #00bfff;
+    }
+
+    .section {
+      background: linear-gradient(135deg, #161b22, #0d1117);
+      padding: 25px;
+      margin: 15px 0;
+      border-radius: 16px;
+      box-shadow: 0 0 15px rgba(0,191,255,0.5), 0 0 25px rgba(0,255,224,0.3);
+      width: 340px;
+      transition: transform 0.3s;
+    }
+
+    .section:hover {
+      transform: scale(1.02);
+    }
+
+    .goal-list li {
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 6px;
+      margin-bottom: 4px;
+      background-color: #161b22;
+      transition: 0.2s;
+    }
+
+    .goal-list li:hover {
+      background-color: #0d1117;
+      box-shadow: 0 0 8px #00bfff;
+    }
+
+    .goal-list li.checked {
+      text-decoration: line-through;
+      color: #6b7280;
+    }
+
+    #prior-entries {
+      max-height: 200px;
+      overflow-y: auto;
+      margin-top: 12px;
+      border-top: 1px solid #30363d;
+      padding-top: 10px;
+    }
+
+    #graph {
+      width: 320px;
+      height: 180px;
+      margin: 15px 0;
+      border-radius: 12px;
+      background-color: #0d1117;
+      border: 1px solid #30363d;
+      box-shadow: 0 0 15px #00bfff;
+    }
+
+    .entry-card {
+      background-color: #161b22;
+      padding: 12px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      box-shadow: 0 0 10px #00bfff, 0 0 15px #00ffe0;
+      transition: 0.2s;
+    }
+
+    .entry-card:hover {
+      transform: scale(1.02);
+      box-shadow: 0 0 20px #00bfff, 0 0 25px #00ffe0;
+    }
+
+  </style>
+</head>
+<body>
+
+  <div class="banner">Get 'Er Done</div>
+
+  <h1>Weight Tracker</h1>
+
+  <div class="section">
+    <h3>Daily Check-In</h3>
+    <label>Date:</label><br>
+    <input type="date" id="entryDate"><br>
+    <label>Weight (lbs):</label><br>
+    <input type="number" id="weight" placeholder="Enter weight"><br>
+    <label>Notes:</label><br>
+    <textarea id="note" rows="2" placeholder="Optional notes"></textarea><br>
+    <label>Gratitude:</label><br>
+    <textarea id="gratitude" rows="2" placeholder="What are you grateful for today?"></textarea><br>
+    <button onclick="saveEntry()">Save Entry</button>
+    <p id="streak"></p>
+  </div>
+
+  <div class="section">
+    <h3>Goals</h3>
+    <h4>Short-term</h4>
+    <ul id="shortGoals" class="goal-list"></ul>
+    <input type="text" id="newShortGoal" placeholder="Add new short-term goal">
+    <button onclick="addGoal('short')">Add</button>
+
+    <h4>Long-term</h4>
+    <ul id="longGoals" class="goal-list"></ul>
+    <input type="text" id="newLongGoal" placeholder="Add new long-term goal">
+    <button onclick="addGoal('long')">Add</button>
+  </div>
+
+  <div class="section">
+    <h3>View Prior Days</h3>
+    <button onclick="togglePriorEntries()">Show / Hide</button>
+    <div id="prior-entries" style="display:none;"></div>
+  </div>
+
+  <div class="section">
+    <h3>Weight Graph</h3>
+    <canvas id="graph"></canvas>
+  </div>
+
+  <script>
+    let entries = JSON.parse(localStorage.getItem('entries') || '[]');
+    let streakCount = JSON.parse(localStorage.getItem('streak') || '0');
+    updateStreak();
+    renderPriorEntries();
+    renderGraph();
+
+    function saveEntry() {
+      const dateInput = document.getElementById('entryDate').value;
+      const today = dateInput || new Date().toISOString().split('T')[0];
+      const weight = document.getElementById('weight').value;
+      const note = document.getElementById('note').value;
+      const gratitude = document.getElementById('gratitude').value;
+
+      if (!weight) { alert("Please enter your weight."); return; }
+
+      const existingIndex = entries.findIndex(e => e.date === today);
+      if(existingIndex >= 0){
+        entries[existingIndex] = {date: today, weight, note, gratitude};
+      } else {
+        entries.push({date: today, weight, note, gratitude});
+        streakCount += 1;
+        localStorage.setItem('streak', streakCount);
+        updateStreak();
+      }
+
+      localStorage.setItem('entries', JSON.stringify(entries));
+      renderPriorEntries();
+      renderGraph();
+
+      // Clear inputs
+      document.getElementById('weight').value = '';
+      document.getElementById('note').value = '';
+      document.getElementById('gratitude').value = '';
+      document.getElementById('entryDate').value = '';
+    }
+
+    function updateStreak() {
+      document.getElementById('streak').innerText = `Logging streak: ${streakCount} day(s)`;
+    }
+
+    function renderPriorEntries() {
+      const container = document.getElementById('prior-entries');
+      container.innerHTML = '';
+      entries.slice().reverse().forEach(entry => {
+        const div = document.createElement('div');
+        div.className = 'entry-card';
+        div.innerHTML = `<strong>${entry.date}:</strong> ${entry.weight} lbs<br>
+                         Notes: ${entry.note || '-'}<br>
+                         Gratitude: ${entry.gratitude || '-'}`;
+        container.appendChild(div);
+      });
+    }
+
+    function togglePriorEntries() {
+      const container = document.getElementById('prior-entries');
+      container.style.display = container.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function addGoal(type){
+      const input = document.getElementById(type==='short'?'newShortGoal':'newLongGoal');
+      const list = document.getElementById(type==='short'?'shortGoals':'longGoals');
+      const val = input.value.trim();
+      if(!val) return;
+      const li = document.createElement('li');
+      li.innerText = val;
+      li.onclick = () => li.classList.toggle('checked');
+      list.appendChild(li);
+      input.value='';
+    }
+
+    function renderGraph() {
+      const canvas = document.getElementById('graph');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      if(entries.length === 0) return;
+
+      const weights = entries.map(e => parseFloat(e.weight));
+      const maxWeight = Math.max(...weights);
+      const minWeight = Math.min(...weights);
+      const padding = 25;
+      const wStep = (canvas.width - 2*padding)/(weights.length-1 || 1);
+
+      // Gradient line
+      const gradient = ctx.createLinearGradient(0,0,canvas.width,0);
+      gradient.addColorStop(0,'#00bfff');
+      gradient.addColorStop(1,'#00ffe0');
+
+      ctx.beginPath();
+      ctx.moveTo(padding, canvas.height - padding - ((weights[0]-minWeight)/(maxWeight-minWeight||1))*(canvas.height-2*padding));
+      weights.forEach((w,i)=>{
+        const x = padding + i*wStep;
+        const y = canvas.height - padding - ((w-minWeight)/(maxWeight-minWeight||1))*(canvas.height-2*padding);
+        ctx.lineTo(x,y);
+      });
+      ctx.strokeStyle = gradient;
+      ctx.lineWidth = 3;
+      ctx.shadowColor = '#00ffe0';
+      ctx.shadowBlur = 8;
+      ctx.stroke();
+
+      // Draw glowing points
+      weights.forEach((w,i)=>{
+        const x = padding + i*wStep;
+        const y = canvas.height - padding - ((w-minWeight)/(maxWeight-minWeight||1))*(canvas.height-2*padding);
+        ctx.beginPath();
+        ctx.arc(x,y,4,0,2*Math.PI);
+        ctx.fillStyle='#00ffe0';
+        ctx.shadowColor='#00bfff';
+        ctx.shadowBlur=12;
+        ctx.fill();
+      });
+    }
+  </script>
+</body>
+</html>
